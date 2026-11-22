@@ -15,6 +15,7 @@
 #       of the schematic is pushed back to the branch, because the next run reads
 #       the sheet titles from it. On tag pushes the CHANGELOG is updated and
 #       committed to the main branch.
+#       Readable titles are set for the PDF and HTML results (set_output_titles.py).
 #     - check_bom: Compares the generated BoM (CSV / XLSX) with the schematic.
 #       A mismatch (e.g. a fitted component that is missing in the BoM) fails
 #       this job with a warning, but does not stop the pipeline or the release.
@@ -211,6 +212,17 @@ pcb:generate_outputs:
         -E KICOST_CONFIG=kibot_yaml/kicost_config_local.yaml \
         xlsx_bom 2> ../log/kicost_output.log || true
       cd ..
+
+    # -------------------------------------------------------------------------
+    # Document titles of the PDF and HTML results. A failed update does not
+    # stop the job or the release.
+    # -------------------------------------------------------------------------
+    - |
+      pip3 install --break-system-packages pypdf || pip3 install pypdf || true
+      python3 "${KIBOT_INPUT_DIR}/kibot_resources/scripts/set_output_titles.py" \
+        --output-dir "${KIBOT_INPUT_DIR}/${KIBOT_OUTPUT_PATH}/${KIBOT_OUTPUT_DIR}-${KIBOT_VARIANT}" \
+        --project-file "${KIBOT_INPUT_DIR}/${KICAD_BOARD}.kicad_pro" \
+        || echo "WARNING: Document titles not updated"
 
     # -------------------------------------------------------------------------
     # BoM checklist: Stored next to the BoM, so it is part of the artifacts and

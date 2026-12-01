@@ -8,7 +8,7 @@
 	)
 	(paper "A3")
 	(title_block
-		(date "${RELEASE_DATE}")
+		(date "${RELEASE_DATE_NUM}")
 		(rev "${REVISION}")
 		(company "${COMPANY}")
 	)

@@ -323,6 +323,8 @@ import:
       DIR: @ASSEMBLY_DIR@
       MPN_FIELD: @MPN_FIELD@
       MAN_FIELD: @MAN_FIELD@
+      ALT_MPN_FIELD: @ALT_MPN_FIELD@
+      ALT_MAN_FIELD: @ALT_MAN_FIELD@
       ASSEMBLY_FIELD: @ASSEMBLY_FIELD@
 
   - file: kibot_out_html_bom.yaml
@@ -332,6 +334,8 @@ import:
       DIR: @ASSEMBLY_DIR@
       MPN_FIELD: @MPN_FIELD@
       MAN_FIELD: @MAN_FIELD@
+      ALT_MPN_FIELD: @ALT_MPN_FIELD@
+      ALT_MAN_FIELD: @ALT_MAN_FIELD@
       ASSEMBLY_FIELD: @ASSEMBLY_FIELD@
 
   # Mouser cart for the BoM import (CSV)
@@ -352,6 +356,8 @@ import:
       COMMENT: Bill of Materials in XLSX format
       DIR: @ASSEMBLY_DIR@
       FILT_PRE_TRANSFORM: @FILT_FIELD_RENAME@
+      ALT_MPN_FIELD: @ALT_MPN_FIELD@
+      ALT_MAN_FIELD: @ALT_MAN_FIELD@
       ASSEMBLY_FIELD: @ASSEMBLY_FIELD@
 
   # Interactive HTML BOM. Needs netlist.
@@ -592,6 +598,13 @@ definitions:
 
   MPN_FIELD: 'manf#'
   MAN_FIELD: 'manf'
+
+  # Approved second source of a component. Optional, leave both fields empty if
+  # only the primary part is allowed. Only the primary part is used for the Mouser
+  # cart and the KiCost prices. ALT_MPN_FIELD is a group field of the BoM, so
+  # components with a different second source get their own BoM row
+  ALT_MPN_FIELD: 'alt_manf#'
+  ALT_MAN_FIELD: 'alt_manf'
 
   # Field with the Mouser part number for the Mouser cart
   MOUSER_FIELD: 'mouser#'

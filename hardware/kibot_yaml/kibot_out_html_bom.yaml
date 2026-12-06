@@ -19,7 +19,7 @@ outputs:
       logo: false
       style: modern-blue
 
-    group_fields: ['Value', '@MPN_FIELD@', '@ASSEMBLY_FIELD@']
+    group_fields: ['Value', '@MPN_FIELD@', '@ALT_MPN_FIELD@', '@ASSEMBLY_FIELD@']
 
     columns:
       - "Row"
@@ -31,6 +31,10 @@ outputs:
       - "Description"
       - "@MAN_FIELD@"
       - "@MPN_FIELD@"
+      - field: "@ALT_MAN_FIELD@"
+        name: "Alternative Manufacturer"
+      - field: "@ALT_MPN_FIELD@"
+        name: "Alternative Manufacturer Part Number"
       - field: "@ASSEMBLY_FIELD@"
         name: "Assembly"
       # - "arrow#"
@@ -48,4 +52,6 @@ definitions:
   DIR: Manufacturing/Assembly
   MPN_FIELD: 'Manufacturer Part Number'
   MAN_FIELD: 'Manufacturer'
+  ALT_MPN_FIELD: 'alt_manf#'
+  ALT_MAN_FIELD: 'alt_manf'
   ASSEMBLY_FIELD: 'assembly'

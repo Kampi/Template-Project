@@ -651,6 +651,16 @@
           "name": "assembly",
           "url": false,
           "visible": false
+        },
+        {
+          "name": "alt_manf",
+          "url": false,
+          "visible": false
+        },
+        {
+          "name": "alt_manf#",
+          "url": false,
+          "visible": false
         }
       ],
       "hop_over_size_choice": 3,

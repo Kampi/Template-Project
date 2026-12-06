@@ -4,8 +4,11 @@
 #
 # Trigger:
 #   - Manually via GitLab UI (web trigger)
-#   - Push to branches 'main', 'master', 'dev' or '*_Dev' (excl. *.md changes)
+#   - Push to branch 'dev' or a development branch 'x.y.z_Dev' / 'x.y_Dev'
 #   - Push of a tag matching semantic versioning (e.g. 1.0.0)
+#   A push to the main branch does not start the pipeline. The main branch only
+#   receives releases, which are built by the tag. This also keeps GitLab Pages
+#   at the state of the latest release.
 #
 # Function:
 #   Generates KiCad PCB project outputs using KiBot (schematics, Gerbers, BoM,
@@ -24,7 +27,7 @@
 #     - release: Creates a GitLab Release with the generated ZIP artifact.
 #       Only runs on tag pushes.
 #     - pages: Publishes the generated outputs as GitLab Pages.
-#       Only runs on tag pushes or on main/master.
+#       Only runs on tag pushes.
 #
 # Variables:
 #   KICAD_BOARD         - Name of the KiCad PCB file (without extension)
@@ -64,7 +67,8 @@ pcb:generate_outputs:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "web"'
     - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/'
-    - if: '$CI_COMMIT_BRANCH =~ /^(main|master|dev)$/'
+    # No main branch: a release is built by its tag, not by the merge
+    - if: '$CI_COMMIT_BRANCH == "dev"'
       changes:
         paths:
           - "**/*"
@@ -92,7 +96,6 @@ pcb:generate_outputs:
     - apt-get update
     - apt-get -y install --no-install-recommends python3-pip
     - pip3 install --break-system-packages https://github.com/hildogjr/KiCost/archive/refs/heads/master.zip
-    - sed -i 's/\.wrl/.step/g' ${KIBOT_INPUT_DIR}/${KICAD_BOARD}.kicad_pcb
 
   script:
     # -------------------------------------------------------------------------
@@ -134,16 +137,8 @@ pcb:generate_outputs:
         git checkout ${MASTER_BRANCH}
         git pull origin ${MASTER_BRANCH} --rebase
 
-        pip install keep-a-changelog 2>/dev/null || true
-
-        python3 -c "
-      import re, sys
-      content = open('${KIBOT_INPUT_DIR}/CHANGELOG.md').read()
-      m = re.search(r'## \[Unreleased\](.*?)(?=\n## \[)', content, re.DOTALL)
-      print(m.group(1).strip() if m else '')
-      " > release_notes.txt || true
-
-        sed -i "s/## \[Unreleased\]/## [${CI_COMMIT_TAG}] - $(date +'%Y-%m-%d')\n\n## [Unreleased]/" \
+        # The entries of [Unreleased] become the release, a new empty [Unreleased] stays on top
+        sed -i "s/^## \[Unreleased\]/## [Unreleased]\n\n## [${CI_COMMIT_TAG}] - $(date +'%Y-%m-%d')/" \
           "${KIBOT_INPUT_DIR}/CHANGELOG.md" || true
 
         prev_tag=$(git tag --sort=-version:refname | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | grep -v "^${CI_COMMIT_TAG}$" | head -1)
@@ -154,6 +149,15 @@ pcb:generate_outputs:
           --prev-tag "${prev_tag}" \
           --repo-url "${repo_url}" || true
       fi
+
+    # -------------------------------------------------------------------------
+    # Replace .wrl with .step in the PCB file. Done after the checkout of the
+    # main branch above. The file is marked as unchanged, otherwise KiRI shows
+    # the replacement as additional revision "Local changes not committed".
+    # -------------------------------------------------------------------------
+    - |
+      sed -i 's/\.wrl/.step/g' ${KIBOT_INPUT_DIR}/${KICAD_BOARD}.kicad_pcb
+      git update-index --assume-unchanged ${KIBOT_INPUT_DIR}/${KICAD_BOARD}.kicad_pcb
 
     # -------------------------------------------------------------------------
     # KiBot: Generate notes (skipped for DRAFT)
@@ -204,7 +208,6 @@ pcb:generate_outputs:
     # -------------------------------------------------------------------------
     - |
       cd ${KIBOT_INPUT_DIR}
-      revision=$(python3 kibot_resources/scripts/get_changelog_version.py -f CHANGELOG.md 2>/dev/null || echo "")
       kibot -vvvv --skip-pre erc,drc,draw_fancy_stackup \
         -c kibot_yaml/kibot_main.yaml \
         -d ${KIBOT_OUTPUT_PATH}/${KIBOT_OUTPUT_DIR}-${KIBOT_VARIANT} \
@@ -256,6 +259,7 @@ pcb:generate_outputs:
       find . -type f -iname '*.kicad_pro-bak' -delete
       rm -f ${KIBOT_INPUT_DIR}/kibot_*.kicad_pro
       rm -f ${KIBOT_INPUT_DIR}/kibot_*.kicad_pcb
+      git update-index --no-assume-unchanged ${KIBOT_INPUT_DIR}/${KICAD_BOARD}.kicad_pcb || true
       git checkout HEAD -- '*.kicad_pcb' 2>/dev/null || true
 
     # -------------------------------------------------------------------------
@@ -269,7 +273,9 @@ pcb:generate_outputs:
       if [ -n "${CI_COMMIT_TAG}" ]; then
         git add "${KIBOT_INPUT_DIR}/CHANGELOG.md"
         git commit -m "Update CHANGELOG" || echo "No changes"
-        git push origin HEAD:${MASTER_BRANCH}
+        # ci.skip: The release is built by the tag, a pipeline on the main branch
+        # would overwrite GitLab Pages
+        git push -o ci.skip origin HEAD:${MASTER_BRANCH}
       else
         git add "${KIBOT_INPUT_DIR}"/*.xml || echo "Warning: No netlist XML generated"
         if git diff --cached --quiet; then
@@ -281,11 +287,13 @@ pcb:generate_outputs:
         fi
       fi
 
+  # The updated CHANGELOG (tag pushes) is passed to 'pcb:release' for the release notes
   artifacts:
     name: "${KIBOT_VARIANT}"
     paths:
       - ${KIBOT_OUTPUT_DIR}-*/
       - log/
+      - ${KIBOT_INPUT_DIR}/CHANGELOG.md
     expire_in: 7 days
     when: always
 
@@ -356,17 +364,23 @@ pcb:release:
     - apt-get update -qq
     - apt-get install -y -qq zip
 
+    # The release notes contain line breaks and quotes, so the JSON payload is
+    # built by Python. The section of the release ends at the next version or at
+    # the 'Full Changelog' block.
     - |
-      release_notes=$(python3 -c "
-      import re, sys
-      content = open('${KIBOT_INPUT_DIR}/CHANGELOG.md').read()
-      m = re.search(r'## \[' + re.escape('${CI_COMMIT_TAG}') + r'\].*?\n(.*?)(?=\n## \[)', content, re.DOTALL)
-      if m:
-          print(m.group(1).strip())
-      else:
-          m2 = re.search(r'## \[Unreleased\](.*?)(?=\n## \[)', content, re.DOTALL)
-          print(m2.group(1).strip() if m2 else 'No release notes found.')
-      " 2>/dev/null || echo "No release notes found.")
+      python3 - <<'EOF' > release.json
+      import json, os, re
+      tag = os.environ["CI_COMMIT_TAG"]
+      with open(os.path.join(os.environ["KIBOT_INPUT_DIR"], "CHANGELOG.md"), encoding="utf-8") as f:
+          content = f.read()
+      m = re.search(r"^## \[" + re.escape(tag) + r"\][^\n]*\n(.*?)(?=^## \[|^\*\*Full Changelog\*\*|\Z)",
+                    content, re.DOTALL | re.MULTILINE)
+      if not m:
+          m = re.search(r"^## \[Unreleased\][^\n]*\n(.*?)(?=^## \[|^\*\*Full Changelog\*\*|\Z)",
+                        content, re.DOTALL | re.MULTILINE)
+      notes = m.group(1).strip() if m and m.group(1).strip() else "No release notes found."
+      print(json.dumps({"name": f"Release {tag}", "tag_name": tag, "description": notes}))
+      EOF
 
     - zip -r ${KICAD_BOARD}.zip ${KIBOT_OUTPUT_DIR}-${KIBOT_VARIANT}/
 
@@ -374,11 +388,7 @@ pcb:release:
       curl --fail-with-body \
         --header "PRIVATE-TOKEN: ${WORKFLOW_PAT}" \
         --header "Content-Type: application/json" \
-        --data "{
-          \"name\": \"Release ${CI_COMMIT_TAG}\",
-          \"tag_name\": \"${CI_COMMIT_TAG}\",
-          \"description\": \"${release_notes}\"
-        }" \
+        --data @release.json \
         "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases" || \
       echo "Release may already exist"
 
@@ -412,10 +422,9 @@ pcb:pages:
     - job: pcb:generate_outputs
       artifacts: true
 
+  # Pages always shows the latest release
   rules:
     - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+\.[0-9]+$/'
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "master"'
 
   script:
     - |

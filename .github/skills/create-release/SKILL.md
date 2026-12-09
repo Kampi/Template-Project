@@ -1,6 +1,6 @@
 ---
 name: create-release
-description: Create a hardware release x.y.z of this KiCad project. Runs ERC/DRC, checks and fixes the page numbers of the schematic, checks the impedance table against the net classes of the layout, sets the changelog variables of the release in the KiBot configuration and the schematic, switches the KiBot variant to CHECKED, pushes "Prepare Release x.y.z" to the development branch, waits for the KiBot pipeline, reviews its logs, documents the findings and reports critical problems before the merge, merges into the main branch, creates and pushes the tag x.y.z, waits for the release pipeline, pulls the released state of the main branch and finishes with the main branch checked out. Use when the user asks to prepare, create or publish a release.
+description: Create a hardware release x.y.z of this KiCad project. Runs ERC/DRC, checks the revision text on the copper of the layout, checks and fixes the page numbers of the schematic, checks the impedance table against the net classes of the layout, sets the changelog variables of the release in the KiBot configuration and the schematic, switches the KiBot variant to CHECKED, pushes "Prepare Release x.y.z" to the development branch, waits for the KiBot pipeline, reviews its logs, documents the findings and reports critical problems before the merge, merges into the main branch, creates and pushes the tag x.y.z, waits for the release pipeline, pulls the released state of the main branch and finishes with the main branch checked out. Use when the user asks to prepare, create or publish a release.
 ---
 
 # Create Release
@@ -109,7 +109,7 @@ before anything is pushed.
 
 Stop at the first failing step, report the error and do not continue.
 
-### 1. Run ERC and DRC
+### 1. Run ERC, DRC and the revision check
 
 ```bash
 cd "$INPUT_DIR"
@@ -123,6 +123,27 @@ cd -
 
 A non-zero exit code means violations. Summarize the errors from the reports for the user and abort.
 Warnings do not block the release.
+
+Every board carries its hardware revision on the top or bottom copper, so a board can be identified
+without a label. The usual way is a board text `${REVISION}` on `F.Cu` or `B.Cu`: the release pipeline
+sets the text variable `REVISION` to the tag, so the Gerbers of the release show `VERSION`.
+[check_revision.py](check_revision.py) from this directory checks the layout:
+
+```bash
+python3 .github/skills/create-release/check_revision.py "$INPUT_DIR/$BOARD.kicad_pcb" --version "$VERSION"
+```
+
+It accepts a visible text (board text, text box or text of a footprint) on `F.Cu` or `B.Cu` that contains
+`${REVISION}` or `VERSION` as fixed text. A text on `B.Cu` must be mirrored and a text on `F.Cu` must not,
+otherwise it is written backwards. A fixed version on the copper that differs from `VERSION` (e.g. `Rev 1.0.0`)
+is reported as well.
+
+- Exit code `0`: the revision text is correct, continue with step 2.
+- Exit code `1`: show the problems to the user and abort. Do not change the layout: the user places the text
+  `${REVISION}` on a free spot of the copper (with clearance to tracks and zones), checks the DRC and starts
+  the release again. Texts with the revision on other layers (e.g. silkscreen) are listed as hint, they
+  do not replace the text on the copper.
+- Exit code `2`: the layout can not be read, abort.
 
 ### 2. Check the page numbers
 

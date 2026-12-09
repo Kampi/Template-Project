@@ -12,6 +12,8 @@
 #   that its content only contains valid section headers ("**Added:**",
 #   "**Changed:**", "**Fixed:**", "**Removed:**") and correctly formatted
 #   entries. Fails the pipeline if the format is invalid.
+#   Issue references that appear more than once in [Unreleased] are reported
+#   as warning, but do not fail the pipeline.
 #
 # Variables:
 #   KIBOT_INPUT_DIR     - Directory containing the KiCad project's CHANGELOG.md
@@ -153,15 +155,17 @@ changelog:check-duplicates:
         exit 1
       fi
 
-      echo "Checking for duplicate issue references..."
+      echo "Checking for duplicate issue references in [Unreleased] section..."
 
-      ISSUES=$(grep -oE '\(#[0-9]+\)' "${CHANGELOG_FILE}" | sort)
-      DUPES=$(echo "${ISSUES}" | uniq -d)
+      # Only the [Unreleased] section. One issue may have several entries (e.g. Added and Changed),
+      # so duplicates are reported, but do not fail the job (same as the GitHub workflow)
+      UNRELEASED_CONTENT=$(awk '/\[Unreleased\]/,/^## \[/' "${CHANGELOG_FILE}" | sed '1d;$d')
+      DUPES=$(echo "${UNRELEASED_CONTENT}" | grep -oE '\(#[0-9]+\)' | sort | uniq -d || true)
 
       if [ -n "${DUPES}" ]; then
-        echo "Error: Duplicate issue references found:"
+        echo "Warning: Duplicate issue references found in [Unreleased] section:"
         echo "${DUPES}"
-        exit 1
+        echo "This is not an error, but you may want to review if this is intentional"
       else
         echo "No duplicate issue references found"
       fi

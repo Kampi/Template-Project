@@ -531,13 +531,21 @@ TAG_RUN_ID=$(gh run list --workflow hw-pcb.yaml --commit "$SHA" --json databaseI
 gh run watch "$TAG_RUN_ID" --exit-status
 ```
 
-If the tag run fails, show the failed log (`gh run view "$TAG_RUN_ID" --log-failed | tail -n 100`) and abort.
+If the tag run fails, do not print its log, it can contain credentials. Name the failed jobs and steps:
+
+```bash
+gh run view "$TAG_RUN_ID" --json jobs --jq '.jobs[] | select(.conclusion == "failure") |
+    .name + ": " + ([.steps[] | select(.conclusion == "failure") | .name] | join(", "))'
+```
+
+Then review the run like step 8 with `RUN_ID="$TAG_RUN_ID"` and the artifacts `Log-RELEASED.zip` and
+`RELEASED.zip` (they can be missing after a failure), report only the findings of this review and abort.
 Never delete or move the tag without asking the user.
 
 If the tag run succeeds, the release is done. If the list shows other runs of this commit (projects with
 an older workflow also build the main branch), wait for them as well (`gh run watch <RUN_ID> --exit-status`).
-A failure of such a run does not fail the release: report it as a warning with the failed step
-(`gh run view <RUN_ID> --log-failed | tail -n 30`) and continue.
+A failure of such a run does not fail the release: report it as a warning with the failed jobs and steps
+(same `gh run view <RUN_ID> --json jobs` command as for the tag run, never the raw log) and continue.
 
 Report the release URL (`gh release view "$VERSION" --json url --jq .url`).
 

@@ -90,7 +90,9 @@ def load(file_path):
 def read_schematic(root_file):
     """
     Walks the sheet hierarchy and returns the components (reference -> details).
-    Power symbols are ignored. Units of a multi-unit symbol are combined.
+    Power symbols are ignored. Units of a multi-unit symbol are combined. The unit numbers and the
+    library symbols of every reference are kept, so a reference that is used by two different
+    components (same unit twice or different symbols) can be reported.
     """
     cache = {}
     components = {}
@@ -124,8 +126,12 @@ def read_schematic(root_file):
                 "in_bom": False,
                 "dnp": False,
                 "units": 0,
+                "unit_numbers": collections.Counter(),
+                "lib_ids": set(),
             })
             component["units"] += 1
+            component["unit_numbers"][child_value(symbol, "unit", "1")] += 1
+            component["lib_ids"].add(child_value(symbol, "lib_id", ""))
             component["on_board"] |= sheet_on_board and child_value(symbol, "on_board", "yes") == "yes"
             component["in_bom"] |= sheet_in_bom and child_value(symbol, "in_bom", "yes") == "yes"
             component["dnp"] |= sheet_dnp or child_value(symbol, "dnp", "no") == "yes"
@@ -316,11 +322,19 @@ def main():
     if unannotated:
         errors.append(f"Schematic: Components without annotation: {' '.join(unannotated)}")
 
+    # Units of a multi-unit symbol share the reference. A unit that occurs twice or units of
+    # different symbols mean that two components have the same reference.
+    duplicates = sorted((r for r, c in schematic.items() if "?" not in r and
+                         (max(c["unit_numbers"].values()) > 1 or len(c["lib_ids"]) > 1)), key=natural_key)
+    if duplicates:
+        errors.append(f"Schematic: References used more than once: {' '.join(duplicates)}")
+
     # -------------------------------------------------------------------------
     # Layout
     # -------------------------------------------------------------------------
     footprints = []
-    if args.pcb and os.path.isfile(args.pcb):
+    pcb_loaded = bool(args.pcb and os.path.isfile(args.pcb))
+    if pcb_loaded:
         footprints = read_pcb(args.pcb)
     else:
         warnings.append(f"Layout '{args.pcb or '-'}' not found, the layout checks are skipped")
@@ -360,9 +374,10 @@ def main():
         report += table(["Prefix", "Number"], sorted(by_prefix.items(), key=lambda x: natural_key(x[0]))) + [""]
 
     # -------------------------------------------------------------------------
-    # Schematic / layout
+    # Schematic / layout. Also runs for a layout without footprints, then every
+    # component placed on the board is missing in the layout.
     # -------------------------------------------------------------------------
-    if footprints:
+    if pcb_loaded:
         parity = []
         by_reference = collections.defaultdict(list)
         for fp in footprints:

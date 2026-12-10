@@ -3,7 +3,7 @@
 check_revision.py - Check that the hardware revision is written on the copper of the layout.
 
 Usage:
-    python3 check_revision.py <board>.kicad_pcb [--version <x.y.z>]
+    python3 check_revision.py <board>.kicad_pcb [--version <x.y.z>] [--project <board>.kicad_pro]
 
 Checks:
     1. Revision text: at least one visible text on the top or bottom copper layer (F.Cu / B.Cu)
@@ -14,6 +14,9 @@ Checks:
        must not be mirrored, otherwise it is written backwards on the board.
     3. Old versions: with --version, a fixed version on the copper (e.g. 'Rev 1.0.0' or 'v1.0')
        that differs from the given version is reported, because it would be released unchanged.
+    4. Project value: with --project and --version, the text variable REVISION of the project must be
+       the given version. The pipeline only sets it in its own copy, so the layout in the repository
+       (opened in KiCad) shows the value of the project file.
 
 Texts with the revision on other layers (e.g. silkscreen) are listed as hint, they do not count.
 
@@ -24,6 +27,7 @@ Exit codes:
 """
 
 import argparse
+import json
 import re
 import sys
 
@@ -107,7 +111,20 @@ def main():
     parser = argparse.ArgumentParser(description="Check the revision text on the copper of a KiCad layout")
     parser.add_argument("pcb", help="Layout (.kicad_pcb)")
     parser.add_argument("--version", help="Version of the release (x.y.z)")
+    parser.add_argument("--project", help="Project (.kicad_pro), its text variable REVISION must be the version")
     args = parser.parse_args()
+
+    if args.project and not args.version:
+        parser.error("--project needs --version")
+
+    project_revision = None
+    if args.project:
+        try:
+            with open(args.project, "r", encoding="utf-8") as f:
+                project_revision = json.load(f).get("text_variables", {}).get("REVISION")
+        except (OSError, UnicodeDecodeError, ValueError, AttributeError) as e:
+            print(f"Error: Can not read '{args.project}': {e}", file=sys.stderr)
+            sys.exit(2)
 
     try:
         with open(args.pcb, "r", encoding="utf-8") as f:
@@ -154,8 +171,17 @@ def main():
         expected = f"'{REVISION_VARIABLE}'" + (f" or '{args.version}'" if args.version else "")
         problems.insert(0, f"No visible text with {expected} on the copper layers {' / '.join(COPPER_LAYERS)}")
 
+    if args.project:
+        if project_revision is None:
+            problems.append(f"{args.project}: Text variable REVISION is missing")
+        elif project_revision != args.version:
+            problems.append(f"{args.project}: Text variable REVISION is '{project_revision}', "
+                            f"expected the release {args.version}")
+
     for where in found:
         print(f"Revision text: {where}")
+    if project_revision is not None:
+        print(f"Project REVISION: {project_revision}")
     for where in hints:
         print(f"Hint: Revision text not on the copper, does not count: {where}")
     for problem in problems:

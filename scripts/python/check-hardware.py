@@ -11,8 +11,9 @@ Checks:
                         versa. References must be annotated and unique.
     Component type      The component type ('attr') of every footprint of the
                         layout and of the project libraries ('*.pretty') matches
-                        its pads: 'through_hole' needs plated through-hole pads,
-                        'smd' must not have them. A wrong type puts the part into
+                        its pads: 'through_hole' needs plated through-hole pads
+                        or only non-plated holes (press-fit parts such as light
+                        pipes), 'smd' must not have them. A wrong type puts the part into
                         the wrong assembly data (position file, ODB++). Plated
                         holes that share the number of an SMD pad (thermal vias of
                         an exposed pad) are allowed. Other legitimate hits (plated
@@ -183,6 +184,7 @@ def footprint_info(node, name=None):
         "in_pos": "exclude_from_pos_files" not in flags,
         "pads": len(pads),
         "smd_pads": sum(1 for p in pads if len(p) > 2 and p[2] == "smd"),
+        "press_fit": bool(pads) and all(len(p) > 2 and p[2] == "np_thru_hole" for p in pads),
         "plated": plated,
         "thermal": [n for n in plated if n and n in smd_numbers],
     }
@@ -237,7 +239,8 @@ def type_problem(fp):
         return (f"Type 'smd' with plated through-hole pads "
                 f"({', '.join(sorted(set(n or '<no number>' for n in other_plated), key=natural_key))})")
 
-    if fp["type"] == "through_hole" and not fp["plated"]:
+    # Press-fit parts (e.g. light pipes) only have non-plated holes and are inserted like leaded parts
+    if fp["type"] == "through_hole" and not fp["plated"] and not fp["press_fit"]:
         return "Type 'through_hole' without plated through-hole pads"
 
     return None

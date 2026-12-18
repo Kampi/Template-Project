@@ -1,6 +1,7 @@
 # ${PROJECT_NAME}
 
 [![License](https://img.shields.io/badge/License-${LICENSE_BADGE}.svg)](${LICENSE_LINK})
+[![Release](https://img.shields.io/github/v/release/${GIT_USER}/${GIT_REPO}?sort=semver)](${GIT_URL}/releases/latest)
 [![PCB](${GIT_URL}/actions/workflows/hw-pcb.yaml/badge.svg)](${GIT_URL}/actions/workflows/hw-pcb.yaml)
 [![Firmware](${GIT_URL}/actions/workflows/fw-platformio.yaml/badge.svg)](${GIT_URL}/actions/workflows/fw-platformio.yaml)
 [![Documentation](https://img.shields.io/badge/Documentation-HTML-007ec6?longCache=true&style=flat&logo=asciidoctor&colorA=555555)](https://${GIT_USER}.github.io/${GIT_REPO}/)

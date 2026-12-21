@@ -44,20 +44,22 @@ All other checks use the KiCad defaults.
 
 PCB Editor: **File > Board Setup > Design Rules > Violation Severity**
 
-| Check                             | Key                       | KiCad default | Template |
-| --------------------------------- | ------------------------- | ------------- | -------- |
-| Drilled holes too close together  | `hole_to_hole`            | Warning       | Error    |
-| Through hole inside a courtyard   | `pth_inside_courtyard`    | Error         | Ignore   |
-| NPTH inside a courtyard           | `npth_inside_courtyard`   | Error         | Ignore   |
-| Footprint component type mismatch | `footprint_type_mismatch` | Ignore        | Ignore   |
+| Check                             | Key                         | KiCad default | Template |
+| --------------------------------- | --------------------------- | ------------- | -------- |
+| Drilled holes too close together  | `hole_to_hole`              | Warning       | Error    |
+| Through hole inside a courtyard   | `pth_inside_courtyard`      | Error         | Ignore   |
+| NPTH inside a courtyard           | `npth_inside_courtyard`     | Error         | Ignore   |
+| Footprint component type mismatch | `footprint_type_mismatch`   | Ignore        | Warning  |
+| Track not centered on via         | `track_not_centered_on_via` | Ignore        | Error    |
 
 - **Drilled holes too close together**: Holes that are too close together can break the material between them during
   drilling, so the template reports them as error
 - **Through hole / NPTH inside a courtyard**: Holes inside the courtyard of another footprint, e.g. a mounting hole
   below a module, are not reported
-- **Footprint component type mismatch**: Stays at the KiCad default `Ignore`. The component type (`smd` or
-  `through_hole`) decides in which assembly data a part ends up (position file, ODB++). The `Hardware / Check` pipeline
-  checks it instead (see [Hardware Check](#hardware-check))
+- **Footprint component type mismatch**: The component type (`smd` or `through_hole`) decides in which assembly data a
+  part ends up (position file, ODB++). The DRC reports a mismatch as warning, the `Hardware / Check` pipeline checks it
+  too (see [Hardware Check](#hardware-check))
+- **Track not centered on via**: A track that ends beside the center of a via is reported as error
 
 All other checks use the KiCad defaults.
 

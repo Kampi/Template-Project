@@ -19,6 +19,8 @@
 #       the sheet titles from it. On tag pushes the CHANGELOG is updated and
 #       committed to the main branch.
 #       Readable titles are set for the PDF and HTML results (set_output_titles.py).
+#       The STEP file has its origin in the center of the board outline
+#       (get_board_center.py).
 #     - check_bom: Compares the generated BoM (CSV / XLSX) with the schematic.
 #       A mismatch (e.g. a fitted component that is missing in the BoM) fails
 #       this job with a warning, but does not stop the pipeline or the release.
@@ -194,10 +196,14 @@ pcb:generate_outputs:
     # -------------------------------------------------------------------------
     - |
       cd ${KIBOT_INPUT_DIR}
+      # Origin of the STEP file: center of the board outline, like "Board center" in KiCad
+      step_origin=$(python3 kibot_resources/scripts/get_board_center.py ${KICAD_BOARD}.kicad_pcb)
+      echo "STEP origin: ${step_origin}"
       kibot -vvvv -c ${KIBOT_CONFIG} \
         -d ${KIBOT_OUTPUT_PATH}/${KIBOT_OUTPUT_DIR}-${KIBOT_VARIANT} \
         -b ${KICAD_BOARD}.kicad_pcb \
         -g variant=${KIBOT_VARIANT} \
+        -E "STEP_ORIGIN=${step_origin}" \
         -E PDF_REPORT_ROOT_DIR=${KIBOT_OUTPUT_PATH}/${KIBOT_OUTPUT_DIR}-${KIBOT_VARIANT} \
         -E "REVISION=${KIBOT_REVISION}" \
         ${additional_args} 2> ../log/kibot_output.log

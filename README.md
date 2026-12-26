@@ -38,6 +38,7 @@ Please check the [wiki](${GIT_URL}/wiki) for more information about the project.
 - **`.gitignore`**: Ignored files list
 - **`3d-print`**: Project related files for 3D printer
 - **`cad`**: Project related CAD files
+- **`docs`**: Configuration of the project website (`pages.json`)
 - **`firmware`**: Firmware directory
 - **`${BOARD_NAME_LOWER}`**: KiCad project for the PCB
 - **`scripts`**: Additional scripts for CI/CD etc.

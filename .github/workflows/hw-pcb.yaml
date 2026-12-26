@@ -28,9 +28,10 @@
 #       (get_board_center.py).
 #     - release: Creates a GitHub Release with the generated ZIP artifact.
 #       Only runs on tag pushes.
-#     - deploy: Publishes the generated outputs to GitHub Pages. A failed
-#       deployment is repeated once after 60 seconds.
-#       Only runs on tag pushes.
+#     - deploy: Publishes the website of the project on GitHub Pages, with the
+#       generated outputs and the software documentation (build-pages.py). A
+#       failed deployment is repeated once after 60 seconds.
+#       Only runs on tag pushes and if docs/pages.json enables the website.
 #
 # Variables:
 #   kicad_board         - Name of the KiCad PCB file (without extension)
@@ -156,11 +157,23 @@ jobs:
     container: ghcr.io/inti-cmnb/kicad10_auto_full:latest
 
     if: "!contains(github.event.head_commit.message, 'Merge pull request') || github.ref_type == 'tag'"
+    outputs:
+      website: ${{ steps.website.outputs.enabled }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
+
+      - name: Check if the website is enabled
+        id: website
+        shell: bash
+        run: |
+          enabled=false
+          if [ -f scripts/python/build-pages.py ]; then
+            enabled="$(python3 scripts/python/build-pages.py --enabled website)"
+          fi
+          echo "enabled=${enabled}" >> "${GITHUB_OUTPUT}"
 
       - name: Initialize
         run: |
@@ -485,6 +498,7 @@ jobs:
       cancel-in-progress: false
 
     permissions:
+      contents: read
       pages: write
       id-token: write
       actions: write
@@ -494,7 +508,7 @@ jobs:
       url: ${{ steps.deployment_retry.outputs.page_url || steps.deployment.outputs.page_url }}
 
     # Pages always shows the latest release
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' && needs.generate_outputs.outputs.website == 'true'
     steps:
       - name: Determine variant
         shell: bash
@@ -504,6 +518,11 @@ jobs:
           else
             echo "kibot_variant=${{ env.kibot_variant }}" >> "${GITHUB_ENV}"
           fi
+
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
 
       # Re-running just this job (e.g. after a transient "Fetching artifact
       # metadata failed" error from deploy-pages) would otherwise leave a
@@ -527,10 +546,23 @@ jobs:
           name: ${{ env.kibot_variant }}.zip
           path: production
 
+      - name: Install documentation tools
+        shell: bash
+        run: |
+          # The Ubuntu package ruby-asciidoctor-pdf does not provide the command asciidoctor-pdf
+          sudo gem install --no-document asciidoctor asciidoctor-pdf 'rouge:~> 4.0'
+          pip3 install --break-system-packages markdown-it-py mdit-py-plugins
+
+      - name: Build the website
+        shell: bash
+        run: |
+          python3 scripts/python/build-pages.py --output site \
+            --hardware "production/${{ env.kibot_output_dir }}-${{ env.kibot_variant }}"
+
       - name: Upload pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: production/${{ env.kibot_output_dir }}-${{ env.kibot_variant }}
+          path: site
 
       # GitHub can list a new artifact with a delay ('No artifacts named "github-pages" were found').
       # A failed deployment is repeated once, only the second failure fails the job.

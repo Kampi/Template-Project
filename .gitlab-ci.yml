@@ -11,7 +11,7 @@
 #   - changelog.gitlab-ci.yml        - CHANGELOG.md format validation
 #   - astyle.gitlab-ci.yml           - AStyle code style check
 #   - west-clang-format.gitlab-ci.yml - West/Zephyr code style check (clang-format)
-#   - documentation.gitlab-ci.yml    - AsciiDoc documentation build and Pages
+#   - documentation.gitlab-ci.yml    - Website with hardware and software documentation
 #   - esp-component-release.gitlab-ci.yml - ESP-IDF component release
 # =============================================================================
 

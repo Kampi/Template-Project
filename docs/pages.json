@@ -1,0 +1,9 @@
+{
+    "name": "${PROJECT_NAME}",
+    "description": "",
+    "hardware": true,
+    "documents": [
+        "firmware/docs/index.adoc",
+        "firmware/docs/*.adoc"
+    ]
+}

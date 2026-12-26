@@ -1,0 +1,28 @@
+# =============================================================================
+# Dependabot
+# =============================================================================
+#
+# Trigger:
+#   - Monthly, only read from the default branch
+#
+# Function:
+#   Opens one pull request with the updates of all GitHub Actions used in
+#   .github/workflows. GitHub only, GitLab has no equivalent.
+#
+#   'hw-pcb.yaml' and the release jobs do not run for pull requests. Check the
+#   release notes of major updates before merging.
+# =============================================================================
+
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "fix"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

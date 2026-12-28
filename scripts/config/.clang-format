@@ -2,10 +2,8 @@
 #
 # Configuration file for clang-format and clangd, used for Zephyr / West based firmware
 #
-# Rules of the Zephyr project (.clang-format of zephyrproject-rtos/zephyr) with these differences:
-#   - Indentation with 4 spaces instead of tabs with a width of 8 (IndentWidth, TabWidth, UseTab)
-#   - Continuation lines are indented by 4 spaces as well (ContinuationIndentWidth,
-#     ConstructorInitializerIndentWidth)
+# Rules of the Zephyr project (.clang-format of zephyrproject-rtos/zephyr) with one difference:
+#   - Indentation with 4 spaces instead of tabs with a width of 8 (IndentWidth, UseTab)
 #
 # clang-format and clangd search this file in the directory of a source file and its parents.
 # Copy it as '.clang-format' to the root of the West application to format in the editor.

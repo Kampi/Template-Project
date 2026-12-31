@@ -126,7 +126,7 @@ A non-zero exit code means violations. Summarize the errors from the reports for
 Warnings do not block the release.
 
 Every board carries its hardware revision on the top or bottom copper, so a board can be identified
-without a label. The usual way is a board text `${REVISION}` on `F.Cu` or `B.Cu`: the release pipeline
+without a label. The usual way is a board text with the text variable `REVISION` on `F.Cu` or `B.Cu`: the release pipeline
 sets the text variable `REVISION` to the tag, so the Gerbers of the release show `VERSION`.
 [check_revision.py](check_revision.py) from this directory checks the layout:
 
@@ -135,14 +135,14 @@ python3 .github/skills/create-release/check_revision.py "$INPUT_DIR/$BOARD.kicad
 ```
 
 It accepts a visible text (board text, text box or text of a footprint) on `F.Cu` or `B.Cu` that contains
-`${REVISION}` or `VERSION` as fixed text. A text on `B.Cu` must be mirrored and a text on `F.Cu` must not,
+the text variable `REVISION` or `VERSION` as fixed text. A text on `B.Cu` must be mirrored and a text on `F.Cu` must not,
 otherwise it is written backwards. A fixed version on the copper that differs from `VERSION` (e.g. `Rev 1.0.0`)
 is reported as well. The value of the text variable `REVISION` in the project file is set and checked
 in step 4.
 
 - Exit code `0`: the revision text is correct, continue with step 2.
-- Exit code `1`: show the problems to the user and abort. Do not change the layout: the user places the text
-  `${REVISION}` on a free spot of the copper (with clearance to tracks and zones), checks the DRC and starts
+- Exit code `1`: show the problems to the user and abort. Do not change the layout: the user places a text
+  with the text variable `REVISION` on a free spot of the copper (with clearance to tracks and zones), checks the DRC and starts
   the release again. Texts with the revision on other layers (e.g. silkscreen) are listed as hint, they
   do not replace the text on the copper.
 - Exit code `2`: the layout can not be read, abort.
@@ -327,7 +327,7 @@ with open(path, "w", encoding="utf-8", newline="") as f:
 EOF
 ```
 
-**Project:** The board text `${REVISION}` shows the text variable `REVISION` of `BOARD.kicad_pro`.
+**Project:** The board text on the copper shows the text variable `REVISION` of `BOARD.kicad_pro`.
 The pipeline sets it to the tag only in its own copy and never commits it back, so without this change
 the layout in the repository (opened in KiCad) keeps showing the previous version. Set it to `VERSION`.
 KiCad must be closed (no `*.lck` files in `INPUT_DIR`), otherwise it overwrites the value when the

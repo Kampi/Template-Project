@@ -377,7 +377,7 @@ Only change these values, keep the rest of the files untouched.
 
 ### 7. Set the revision of the project
 
-The board text `${REVISION}` on the copper shows the text variable `REVISION` of `BOARD.kicad_pro`.
+The board text on the copper shows the text variable `REVISION` of `BOARD.kicad_pro`.
 The pipeline sets it only in its own copy, so the layout in the repository shows the value of the
 project file. Set it to `DEV_BRANCH` (e.g. `1.3.0_Dev`), so a layout opened in KiCad is marked as work
 in progress and does not show the previous release. `create-release` sets it to the version of the release.

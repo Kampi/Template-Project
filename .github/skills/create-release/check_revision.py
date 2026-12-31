@@ -8,7 +8,7 @@ Usage:
 Checks:
     1. Revision text: at least one visible text on the top or bottom copper layer (F.Cu / B.Cu)
        contains the revision. Board texts, text boxes and texts of footprints (e.g. a logo footprint)
-       are searched. The revision is the text variable '${REVISION}', which the release pipeline sets
+       are searched. The revision is the text variable REVISION, which the release pipeline sets
        to the version of the tag, or the version given with --version as fixed text.
     2. Readability: a revision text on the bottom copper must be mirrored, one on the top copper
        must not be mirrored, otherwise it is written backwards on the board.
@@ -33,7 +33,8 @@ import sys
 
 COPPER_LAYERS = ("F.Cu", "B.Cu")
 TEXT_NODES = ("gr_text", "gr_text_box", "fp_text", "fp_text_box", "property")
-REVISION_VARIABLE = "${REVISION}"
+# Not written in one piece, otherwise the initialization of the project replaces it with the first revision
+REVISION_VARIABLE = "${%s}" % "REVISION"
 
 # Fixed version strings: 'Rev 1.0', 'Rev. A1.2', 'v1.0' or a plain 'x.y.z'
 OLD_VERSION = re.compile(r"(?i)(?:\brev(?:ision)?\.?\s*|\bv)(\d+\.\d+(?:\.\d+)?)\b|(?<![\d.])(\d+\.\d+\.\d+)(?![\d.])")

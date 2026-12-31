@@ -60,10 +60,11 @@ fi
 # Run astyle and check if any files would be formatted
 find_sources | xargs -0 astyle --options="$ASTYLE_CONFIG"
 
-# Check if any files were modified
-if ! git diff --quiet; then
+# Check if any source files were modified. Only the content counts: the pipeline makes this
+# script executable, which Git reports as change, too
+if ! git -c core.fileMode=false diff --quiet -- "${EXISTING_DIRS[@]}"; then
     echo "Code style issues found. The following files need formatting:"
-    git diff --name-only
+    git -c core.fileMode=false diff --name-only -- "${EXISTING_DIRS[@]}"
     echo ""
     echo "To fix formatting, run astyle with --options=$ASTYLE_CONFIG on these files"
     git checkout .

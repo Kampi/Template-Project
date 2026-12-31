@@ -11,7 +11,7 @@ outputs:
   category: '@DIR@'
   dir: '@DIR@'
   options:
-    dnf_filter: _kibom_dnf_Config
+    dnf_filter: _kibom_dnf_config
 
 ...
 definitions:

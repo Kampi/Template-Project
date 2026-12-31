@@ -17,7 +17,7 @@ Arguments:
     -s, --schematic     Root schematic (.kicad_sch).
     -b, --bom           BOM file (.csv or .xlsx). Can be given several times.
     -v, --variant       KiBoM style variant used to generate the BOM.
-    --variant-field     Field with the variant information (default: Config).
+    --variant-field     Field with the variant information (default: config).
     --ref-column        BOM column with the references (default: References).
     --qty-column        BOM column (prefix) with the quantity (default: Quantity).
     -r, --report        Write the detailed Markdown report to this file.
@@ -563,7 +563,7 @@ def main():
     parser.add_argument("-s", "--schematic", required=True, help="Root schematic (.kicad_sch)")
     parser.add_argument("-b", "--bom", required=True, action="append", help="BOM file (.csv or .xlsx), repeatable")
     parser.add_argument("-v", "--variant", default="", help="KiBoM style variant used to generate the BOM")
-    parser.add_argument("--variant-field", default="Config", help="Field with the variant information")
+    parser.add_argument("--variant-field", default="config", help="Field with the variant information")
     parser.add_argument("--ref-column", default="References", help="BOM column with the references")
     parser.add_argument("--qty-column", default="Quantity", help="BOM column (prefix) with the quantity")
     parser.add_argument("-r", "--report", help="Write the detailed Markdown report to this file")

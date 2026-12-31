@@ -108,7 +108,7 @@ The KiBot outputs read these fields of the symbols. The field names are set in t
 | `alt_manf`  | Manufacturer of the second source            | BoM                                                  | `ALT_MAN_FIELD`  |
 | `alt_manf#` | Part number of the second source             | BoM (grouping)                                       | `ALT_MPN_FIELD`  |
 | `assembly`  | `Enclosed` or empty                          | BoM, position file, assembly notes                   | `ASSEMBLY_FIELD` |
-| `Config`    | Variant information in KiBoM style           | Assembly variants                                    | -                |
+| `config`    | Variant information in KiBoM style           | Assembly variants                                    | -                |
 
 The project offers the fields `assembly`, `alt_manf` and `alt_manf#` for every symbol (**File > Schematic Setup >
 General > Field Name Templates**). Enter the values without leading or trailing spaces, otherwise the part number is not
@@ -155,7 +155,7 @@ Two ways to change a component in a variant:
   `VARIANT_NAME:mouser#`. The filter `_var_rename` (`pre_transform`) replaces `manf#` and `mouser#` with these values when
   the variant is built. The fields are hidden and don't change the default BoM. The footprint stays the same, so the
   parts of both variants must fit the same footprint
-- **Fitted or not**: Write `-VARIANT_NAME` into the field `Config` to remove the component from the variant, or
+- **Fitted or not**: Write `-VARIANT_NAME` into the field `config` to remove the component from the variant, or
   `+VARIANT_NAME` to fit it only in this variant
 
 Build a variant locally with `./kibot_launch.sh -v VARIANT_NAME`, the outputs are stored in `Variants`. The pipeline
